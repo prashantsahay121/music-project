@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Music Management</title>
+
+<style>
+body{
+ margin:0;
+ font-family:Segoe UI, Arial;
+ background:#f1f5f9;
+}
+
+/* TOP BAR */
+.topbar{
+ background:#020617;
+ color:white;
+ padding:14px 20px;
+ font-size:20px;
+ font-weight:600;
+}
+
+/* LAYOUT */
+.wrapper{
+ display:flex;
+ height:calc(100vh - 55px);
+}
+
+/* SIDEBAR */
+.sidebar{
+ width:230px;
+ background:#0f172a;
+ color:white;
+ padding-top:20px;
+}
+
+.sidebar h3{
+ text-align:center;
+ color:#38bdf8;
+ margin-bottom:20px;
+}
+
+.sidebar a{
+ display:block;
+ padding:12px 20px;
+ color:white;
+ text-decoration:none;
+ font-size:15px;
+}
+
+.sidebar a:hover{
+ background:#1e293b;
+}
+
+.sidebar a.active{
+ background:#2563eb;
+}
+
+/* CONTENT */
+.content{
+ flex:1;
+ padding:20px;
+ overflow:auto;
+}
+
+/* FORM BOX */
+.box{
+ background:white;
+ padding:15px;
+ border-radius:10px;
+ box-shadow:0 2px 6px rgba(0,0,0,0.1);
+ margin-bottom:20px;
+}
+
+.box h3{
+ margin-top:0;
+ color:#0f172a;
+}
+
+input,button{
+ width:100%;
+ padding:8px;
+ margin-top:8px;
+ border-radius:6px;
+ border:1px solid #cbd5f5;
+}
+
+button{
+ background:#2563eb;
+ color:white;
+ border:none;
+ font-weight:600;
+ cursor:pointer;
+}
+
+button:hover{
+ background:#1d4ed8;
+}
+
+/* GRID */
+.grid{
+ display:grid;
+ grid-template-columns:repeat(auto-fill,minmax(220px,1fr));
+ gap:15px;
+}
+
+.card{
+ background:white;
+ padding:12px;
+ border-radius:10px;
+ box-shadow:0 2px 6px rgba(0,0,0,0.1);
+ border-left:4px solid #2563eb;
+ transition:0.3s;
+}
+
+.card:hover{
+ transform:translateY(-4px);
+}
+
+.card b{color:#0f172a;}
+.sub{color:#64748b;font-size:13px;}
+
+.badge{
+ background:#22c55e;
+ color:white;
+ padding:2px 6px;
+ border-radius:5px;
+ font-size:11px;
+}
+
+/* TOAST */
+.toast{
+ position:fixed;
+ bottom:20px;
+ right:20px;
+ background:#22c55e;
+ color:white;
+ padding:10px 15px;
+ border-radius:6px;
+ display:none;
+}
+
+/* LOADER */
+.loader{
+ text-align:center;
+ font-size:18px;
+ color:#64748b;
+}
+</style>
+</head>
+
+<body>
+
+<div class="topbar">🎵 Music Management System</div>
+
+<div class="wrapper">
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+<h3>Dashboard</h3>
+<a href="#" class="active" onclick="show('artists',this)">Artists</a>
+<a href="#" onclick="show('albums',this)">Albums</a>
+<a href="#" onclick="show('songs',this)">Songs</a>
+<a href="#" onclick="show('forms',this)">Manage Data</a>
+</div>
+
+<!-- CONTENT -->
+<div class="content" id="content"></div>
+
+</div>
+
+<div class="toast" id="toast">Success</div>
+
+<script>
+const API="http://127.0.0.1:8000"
+
+function toast(msg){
+ let t=document.getElementById("toast")
+ t.innerText=msg
+ t.style.display="block"
+ setTimeout(()=>t.style.display="none",2000)
+}
+
+function show(type,el){
+ document.querySelectorAll(".sidebar a").forEach(a=>a.classList.remove("active"))
+ el.classList.add("active")
+
+ if(type=="artists") loadArtists()
+ if(type=="albums") loadAlbums()
+ if(type=="songs") loadSongs()
+ if(type=="forms") showForms()
+}
+
+/* ---------- FORMS ---------- */
+function showForms(){
+ content.innerHTML=`
+ <div class="box">
+ <h3>Add Artist</h3>
+ <input id="aname" placeholder="Name">
+ <input id="acountry" placeholder="Country">
+ <button onclick="addArtist()">Add Artist</button>
+ </div>
+
+ <div class="box">
+ <h3>Add Album</h3>
+ <input id="atitle" placeholder="Title">
+ <input id="ayear" placeholder="Year">
+ <input id="aartist" placeholder="Artist ID">
+ <button onclick="addAlbum()">Add Album</button>
+ </div>
+
+ <div class="box">
+ <h3>Add Song</h3>
+ <input id="stitle" placeholder="Title">
+ <input id="sduration" placeholder="Duration">
+ <input id="salbum" placeholder="Album ID">
+ <button onclick="addSong()">Add Song</button>
+ </div>
+ `
+}
+
+/* ---------- LOAD DATA ---------- */
+function loadArtists(){
+ content.innerHTML="<div class='loader'>Loading Artists...</div>"
+ fetch(API+"/artists").then(r=>r.json()).then(d=>{
+  content.innerHTML="<h2>Artists</h2><div class='grid'>"+
+  d.map(a=>`
+   <div class='card'>
+    <b>${a.name}</b>
+    <div class='sub'>${a.country}</div>
+    <span class='badge'>ID ${a.id}</span>
+   </div>
+  `).join("")+"</div>"
+ })
+}
+
+function loadAlbums(){
+ content.innerHTML="<div class='loader'>Loading Albums...</div>"
+ fetch(API+"/albums").then(r=>r.json()).then(d=>{
+  content.innerHTML="<h2>Albums</h2><div class='grid'>"+
+  d.map(a=>`
+   <div class='card'>
+    <b>${a.title}</b>
+    <div class='sub'>Year: ${a.release_year}</div>
+   </div>
+  `).join("")+"</div>"
+ })
+}
+
+function loadSongs(){
+ content.innerHTML="<div class='loader'>Loading Songs...</div>"
+ fetch(API+"/songs").then(r=>r.json()).then(d=>{
+  content.innerHTML="<h2>Songs</h2><div class='grid'>"+
+  d.map(s=>`
+   <div class='card'>
+    <b>${s.title}</b>
+    <div class='sub'>${s.duration} sec</div>
+   </div>
+  `).join("")+"</div>"
+ })
+}
+
+/* ---------- API CALLS ---------- */
+function addArtist(){
+ if(!aname.value||!acountry.value){toast("Fill all fields");return}
+ fetch(`${API}/artists?name=${aname.value}&country=${acountry.value}`,{method:"POST"})
+ .then(()=>toast("Artist Added"))
+}
+
+function addAlbum(){
+ fetch(`${API}/albums?title=${atitle.value}&year=${ayear.value}&artist_id=${aartist.value}`,{method:"POST"})
+ .then(()=>toast("Album Added"))
+}
+
+function addSong(){
+ fetch(`${API}/songs?title=${stitle.value}&duration=${sduration.value}&album_id=${salbum.value}`,{method:"POST"})
+ .then(()=>toast("Song Added"))
+}
+
+/* DEFAULT LOAD */
+loadArtists()
+</script>
+
+</body>
+</html>
